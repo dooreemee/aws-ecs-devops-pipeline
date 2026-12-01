@@ -1,15 +1,9 @@
 version: 0.2
 
-# Environment variables set on the CodeBuild project (in Terraform):
-#   ECR_REPO_URI   - URI of this service's ECR repository
-#   ORDERS_TABLE   - name of the DynamoDB table
-# The CodeBuild project must run in privileged mode so Docker can build.
-
 phases:
   pre_build:
     commands:
-      - ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
-      - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $ECR_REPO_URI
+      - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin ${ECR_REPO_URI%%/*}
       - IMAGE_TAG=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c 1-8)
       - IMAGE_TAG=${IMAGE_TAG:-latest}
   build:
@@ -20,12 +14,9 @@ phases:
   post_build:
     commands:
       - cd "$CODEBUILD_SRC_DIR/service2"
-      - sed -i "s/<ACCOUNT_ID>/$ACCOUNT_ID/g; s/<AWS_REGION>/$AWS_DEFAULT_REGION/g; s/<ORDERS_TABLE>/$ORDERS_TABLE/g" taskdef.json
-      - printf '{"ImageURI":"%s"}' "$ECR_REPO_URI:$IMAGE_TAG" > imageDetail.json
+      - printf '[{"name":"service2","imageUri":"%s"}]' "$ECR_REPO_URI:$IMAGE_TAG" > imagedefinitions.json
 
 artifacts:
   base-directory: service2
   files:
-    - appspec.yml
-    - taskdef.json
-    - imageDetail.json
+    - imagedefinitions.json

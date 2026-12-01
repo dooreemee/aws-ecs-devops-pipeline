@@ -1,9 +1,5 @@
 version: 0.2
 
-# Environment variable set on the CodeBuild project (in Terraform):
-#   ECR_REPO_URI - URI of this service's ECR repository
-# The CodeBuild project runs in privileged mode so Docker can build.
-
 phases:
   pre_build:
     commands:
