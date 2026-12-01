@@ -16,7 +16,6 @@ resource "aws_ecs_task_definition" "app" {
     portMappings = [{ containerPort = 80, protocol = "tcp" }]
 
     environment = [
-      { name = "APP_VERSION", value = "v1" },
       { name = "AWS_REGION", value = "ap-southeast-2" },
       each.key == "service1" ? { name = "ASSETS_BUCKET", value = aws_s3_bucket.assets.id } : { name = "ORDERS_TABLE", value = aws_dynamodb_table.orders.name }
     ]
@@ -41,8 +40,9 @@ resource "aws_ecs_service" "app" {
   launch_type                       = "FARGATE"
   health_check_grace_period_seconds = 60
 
-  deployment_controller {
-    type = "CODE_DEPLOY"
+  deployment_configuration {
+    strategy             = "BLUE_GREEN"
+    bake_time_in_minutes = 2
   }
 
   network_configuration {
@@ -55,9 +55,16 @@ resource "aws_ecs_service" "app" {
     target_group_arn = aws_lb_target_group.blue[each.key].arn
     container_name   = each.key
     container_port   = 80
+
+    advanced_configuration {
+      alternate_target_group_arn = aws_lb_target_group.green[each.key].arn
+      production_listener_rule   = aws_lb_listener_rule.prod[each.key].arn
+      test_listener_rule         = aws_lb_listener_rule.test[each.key].arn
+      role_arn                   = aws_iam_role.ecs_infra.arn
+    }
   }
 
-  depends_on = [aws_lb_listener.prod]
+  depends_on = [aws_iam_role_policy_attachment.ecs_infra]
 
   lifecycle {
     ignore_changes = [task_definition, load_balancer, desired_count]
