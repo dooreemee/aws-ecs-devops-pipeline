@@ -51,11 +51,14 @@ resource "aws_lb_target_group" "green" {
   }
 }
 
+# Production listener: HTTPS on 443
 resource "aws_lb_listener" "prod" {
   for_each          = toset(local.services)
   load_balancer_arn = aws_lb.app[each.key].arn
-  port              = 80
-  protocol          = "HTTP"
+  port              = 443
+  protocol          = "HTTPS"
+  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+  certificate_arn   = aws_acm_certificate.alb.arn
 
   default_action {
     type = "fixed-response"
@@ -67,6 +70,24 @@ resource "aws_lb_listener" "prod" {
   }
 }
 
+# Port 80 redirects to HTTPS
+resource "aws_lb_listener" "http_redirect" {
+  for_each          = toset(local.services)
+  load_balancer_arn = aws_lb.app[each.key].arn
+  port              = 80
+  protocol          = "HTTP"
+
+  default_action {
+    type = "redirect"
+    redirect {
+      port        = "443"
+      protocol    = "HTTPS"
+      status_code = "HTTP_301"
+    }
+  }
+}
+
+# Test listener for the green version (blue/green)
 resource "aws_lb_listener" "test" {
   for_each          = toset(local.services)
   load_balancer_arn = aws_lb.app[each.key].arn

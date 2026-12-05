@@ -85,5 +85,8 @@ resource "aws_cloudwatch_metric_alarm" "cpu_low" {
     ServiceName = aws_ecs_service.app[each.key].name
   }
 
-  alarm_actions = [aws_appautoscaling_policy.scale_in[each.key].arn]
+  alarm_actions = [
+    aws_appautoscaling_policy.scale_in[each.key].arn,
+    aws_sns_topic.alerts.arn,
+  ]
 }
