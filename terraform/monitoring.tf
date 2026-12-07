@@ -42,13 +42,18 @@ resource "aws_cloudwatch_dashboard" "main" {
       {
         type = "metric", x = 12, y = 6, width = 12, height = 6
         properties = {
-          title  = "Healthy targets (blue)"
+          title  = "Healthy targets (blue and green)"
           region = "ap-southeast-2"
           stat   = "Average"
           period = 60
-          metrics = [for s in local.services :
-            ["AWS/ApplicationELB", "HealthyHostCount", "TargetGroup", aws_lb_target_group.blue[s].arn_suffix, "LoadBalancer", aws_lb.app[s].arn_suffix]
-          ]
+          metrics = concat(
+            [for s in local.services :
+              ["AWS/ApplicationELB", "HealthyHostCount", "TargetGroup", aws_lb_target_group.blue[s].arn_suffix, "LoadBalancer", aws_lb.app[s].arn_suffix, { label = "${s} blue" }]
+            ],
+            [for s in local.services :
+              ["AWS/ApplicationELB", "HealthyHostCount", "TargetGroup", aws_lb_target_group.green[s].arn_suffix, "LoadBalancer", aws_lb.app[s].arn_suffix, { label = "${s} green" }]
+            ]
+          )
         }
       },
       {
