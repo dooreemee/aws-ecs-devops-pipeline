@@ -4,7 +4,7 @@ import uuid
 from decimal import Decimal
 
 import boto3
-from flask import Flask, jsonify, request
+from flask import Flask, Response, jsonify, request
 
 app = Flask(__name__)
 
@@ -70,3 +70,48 @@ def get_order(order_id):
     if not item:
         return jsonify(error="order not found"), 404
     return jsonify(clean(item))
+PAGE = """<!doctype html>
+<html><head><meta charset="utf-8"><title>Orders</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:560px;margin:40px auto;padding:0 16px}
+input{padding:8px;margin-right:6px} button{padding:8px 14px}
+li{padding:4px 0} small{color:#666}
+</style></head><body>
+<h2>Orders <small>(service2 __VERSION__)</small></h2>
+<form id="f">
+  <input id="item" placeholder="Item name" required>
+  <input id="qty" type="number" min="1" value="1" style="width:70px">
+  <button type="submit">Add</button>
+</form>
+<p id="msg"></p>
+<ul id="list"></ul>
+<script>
+async function load(){
+  const r = await fetch('/orders');
+  const items = await r.json();
+  items.sort((a,b)=>b.created_at-a.created_at);
+  const ul = document.getElementById('list');
+  ul.textContent = '';
+  for (const i of items){
+    const li = document.createElement('li');
+    li.textContent = i.item + ' x ' + i.quantity;
+    ul.appendChild(li);
+  }
+}
+document.getElementById('f').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const body = {item: document.getElementById('item').value,
+                quantity: document.getElementById('qty').value};
+  const r = await fetch('/orders', {method:'POST',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+  document.getElementById('msg').textContent = r.ok ? 'Saved' : 'Error: ' + r.status;
+  document.getElementById('item').value = '';
+  load();
+});
+load();
+</script></body></html>"""
+
+
+@app.route("/ui")
+def ui():
+    return Response(PAGE.replace("__VERSION__", VERSION), mimetype="text/html")
