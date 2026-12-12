@@ -70,12 +70,22 @@ def get_order(order_id):
     if not item:
         return jsonify(error="order not found"), 404
     return jsonify(clean(item))
+
+
+@app.route("/orders/<order_id>", methods=["DELETE"])
+def delete_order(order_id):
+    if not TABLE_NAME:
+        return jsonify(error="ORDERS_TABLE is not set"), 500
+    get_table().delete_item(Key={"order_id": order_id})
+    return jsonify(deleted=order_id), 200
+
+
 PAGE = """<!doctype html>
 <html><head><meta charset="utf-8"><title>Orders</title>
 <style>
 body{font-family:Arial,sans-serif;max-width:560px;margin:40px auto;padding:0 16px}
 input{padding:8px;margin-right:6px} button{padding:8px 14px}
-li{padding:4px 0} small{color:#666}
+li{padding:4px 0} small{color:#666} li button{padding:2px 8px;margin-left:8px}
 </style></head><body>
 <h2>Orders <small>(service2 __VERSION__)</small></h2>
 <form id="f">
@@ -88,13 +98,21 @@ li{padding:4px 0} small{color:#666}
 <script>
 async function load(){
   const r = await fetch('/orders');
-  const items = await r.json();
+  const items = (await r.json()).filter(x => x.item);
   items.sort((a,b)=>b.created_at-a.created_at);
   const ul = document.getElementById('list');
   ul.textContent = '';
   for (const i of items){
     const li = document.createElement('li');
-    li.textContent = i.item + ' x ' + i.quantity;
+    li.textContent = i.item + ' x ' + i.quantity + ' ';
+    const b = document.createElement('button');
+    b.textContent = 'Delete';
+    b.addEventListener('click', async ()=>{
+      const d = await fetch('/orders/' + encodeURIComponent(i.order_id), {method:'DELETE'});
+      document.getElementById('msg').textContent = d.ok ? 'Deleted' : 'Error: ' + d.status;
+      load();
+    });
+    li.appendChild(b);
     ul.appendChild(li);
   }
 }

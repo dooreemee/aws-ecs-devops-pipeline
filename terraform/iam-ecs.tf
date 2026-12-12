@@ -45,7 +45,7 @@ resource "aws_iam_role_policy" "service1_task" {
 
 data "aws_iam_policy_document" "service2_task" {
   statement {
-    actions   = ["dynamodb:PutItem", "dynamodb:GetItem", "dynamodb:Scan"]
+    actions   = ["dynamodb:PutItem", "dynamodb:GetItem", "dynamodb:Scan","dynamodb:DeleteItem"]
     resources = [aws_dynamodb_table.orders.arn]
   }
 }

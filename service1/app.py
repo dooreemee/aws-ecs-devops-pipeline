@@ -5,7 +5,7 @@ from flask import Flask, jsonify, render_template_string
 
 app = Flask(__name__)
 
-VERSION = os.environ.get("APP_VERSION", "v1")
+VERSION = os.environ.get("APP_VERSION", "v2")
 BUCKET = os.environ.get("ASSETS_BUCKET", "")
 REGION = os.environ.get("AWS_REGION", "ap-southeast-2")
 
