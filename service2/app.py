@@ -9,7 +9,7 @@ from flask import Flask, Response, jsonify, request
 
 app = Flask(__name__)
 
-VERSION = os.environ.get("APP_VERSION", "v2")
+VERSION = os.environ.get("APP_VERSION", "v1")
 TABLE_NAME = os.environ.get("ORDERS_TABLE", "")
 REGION = os.environ.get("AWS_REGION", "ap-southeast-2")
 
